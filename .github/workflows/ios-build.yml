@@ -1,0 +1,32 @@
+name: iOS-Build prüfen
+
+# Prüft nur, ob die App für iOS kompiliert. Keine Signatur, keine Veröffentlichung.
+on:
+  push:
+    branches: [ci/ios-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.0
+      - run: flutter pub get
+      - name: iOS kompilieren
+        run: |
+          set -o pipefail
+          flutter build ios --release --no-codesign 2>&1 | tee ios-build.log
+      - name: Log sichern
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ios-build.log
+          retention-days: 14
